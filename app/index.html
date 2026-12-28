@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Intersect Ace — BDM Beat Prep</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; margin: 0; padding: 0; background: #f5f5f5; color: #1a1a1a; -webkit-tap-highlight-color: transparent; }
+  a { color: inherit; text-decoration: none; }
+
+  /* ---------- Header ---------- */
+  header { background: #1b2631; color: #fff; padding: 12px 16px; text-align: center; font-weight: 700; font-size: 1.1rem; letter-spacing: 0.5px; }
+  header .sub { font-size: 0.75rem; font-weight: 400; opacity: 0.8; margin-top: 2px; }
+
+  /* ---------- Screens ---------- */
+  .screen { display: none; padding: 12px; min-height: 100vh; }
+  .screen.active { display: block; }
+
+  /* ---------- BDM Select ---------- */
+  .bdm-list { display: flex; flex-direction: column; gap: 8px; }
+  .bdm-card { background: #fff; border: 1px solid #d1d5db; border-radius: 10px; padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; transition: border-color 0.1s; }
+  .bdm-card:hover { border-color: #2e8b57; }
+  .bdm-card strong { font-size: 1rem; }
+  .bdm-card .territory { font-size: 0.85rem; color: #5b6770; display: block; margin-top: 2px; }
+  .bdm-card .chevron { font-size: 1.2rem; color: #9ca3af; }
+
+  /* ---------- Outlet Cards ---------- */
+  .header-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .header-row h1 { font-size: 1rem; margin: 0; font-weight: 700; }
+  .back-btn { font-size: 1.2rem; color: #2e8b57; }
+
+  .stats { background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; padding: 12px 16px; margin-bottom: 12px; font-size: 0.85rem; color: #5b6770; }
+  .stats b { color: #1b2631; }
+
+  .outlet-list { display: flex; flex-direction: column; gap: 10px; }
+  .outlet-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; padding: 14px 16px; cursor: pointer; transition: border-color 0.1s, box-shadow 0.1s; }
+  .outlet-card:hover { border-color: #2e8b57; box-shadow: 0 2px 8px rgba(46,139,87,0.1); }
+  .outlet-card.tier1 { border-left: 4px solid #b03a2e; }
+  .outlet-card.tier2 { border-left: 4px solid #d97706; }
+  .outlet-card.done { opacity: 0.6; border-left: 4px solid #9ca3af; }
+  .outlet-card.done .tier-tag { color: #9ca3af; }
+  .outlet-card .done-tag { font-size: 0.65rem; background: #e5e7eb; color: #5b6770; padding: 2px 6px; border-radius: 4px; margin-left: 6px; font-weight: 700; }
+  .outlet-card .name { font-weight: 700; font-size: 1rem; margin-bottom: 2px; }
+  .outlet-card .meta { font-size: 0.85rem; color: #5b6770; margin-bottom: 6px; }
+  .outlet-card .reason { font-size: 0.9rem; color: #1b2631; font-weight: 600; margin-bottom: 6px; }
+  .outlet-card .tier-tag { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; }
+  .tier1 .tier-tag { color: #b03a2e; }
+  .tier2 .tier-tag { color: #d97706; }
+
+  /* ---------- Outlet Detail ---------- */
+  .detail-header { background: #fff; border-bottom: 1px solid #e5e7eb; padding: 14px 16px; }
+  .detail-header .name { font-weight: 700; font-size: 1.05rem; margin-bottom: 2px; }
+  .detail-header .meta-row { font-size: 0.85rem; color: #5b6770; margin: 2px 0; }
+  .detail-header .missing { color: #9ca3af; font-style: italic; }
+
+  .section { background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; margin: 12px 16px 0 16px; overflow: hidden; }
+  .section-header { background: #f8fafc; border-bottom: 1px solid #e5e7eb; padding: 10px 16px; font-weight: 700; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.4px; color: #5b6770; }
+  .section-body { padding: 12px 16px; }
+
+  /* Billing table */
+  .billing-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+  .billing-table th { text-align: left; padding: 8px 12px; font-weight: 600; color: #5b6770; border-bottom: 1px solid #e5e7eb; }
+  .billing-table td { padding: 8px 12px; border-bottom: 1px solid #f3f4f6; }
+  .billing-table td.units { text-align: right; font-variant-numeric: tabular-nums; }
+  .billing-table td.value { text-align: right; font-variant-numeric: tabular-nums; }
+  .billing-table td.zero { color: #9ca3af; }
+  .billing-table tr:last-child td { border-bottom: none; }
+  .billing-table .note { font-size: 0.8rem; color: #9ca3af; padding: 8px 12px; border-bottom: 1px solid #f3f4f6; }
+
+  /* Checklist */
+  .checklist-item { border-bottom: 1px solid #f3f4f6; padding: 12px 0; display: flex; align-items: center; gap: 12px; font-size: 0.95rem; }
+  .checklist-item:last-child { border-bottom: none; }
+  .checklist-item input[type="checkbox"] { width: 22px; height: 22px; cursor: pointer; accent-color: #2e8b57; }
+  .checklist-item .q { flex: 1; }
+
+  /* Previous action / follow-through */
+  .previous-action { background: #f8fafc; border: 1px solid #e5e7eb; border-radius: 8px; padding: 12px 16px; margin-bottom: 12px; }
+  .previous-action .label { font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: #5b6770; margin-bottom: 6px; }
+  .previous-action .action { font-size: 0.95rem; color: #1b2631; margin-bottom: 8px; }
+  .done-radios { display: flex; gap: 16px; margin-top: 8px; }
+  .done-radios label { font-size: 0.9rem; color: #374151; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+  .done-radios input[type="radio"] { width: 18px; height: 18px; accent-color: #2e8b57; }
+
+  /* WhatsApp button */
+  .whatsapp-btn { background: #25d366; color: #fff; border: none; border-radius: 8px; padding: 10px 16px; font-size: 0.9rem; font-weight: 700; cursor: pointer; margin-left: 8px; }
+  .whatsapp-btn:disabled { background: #9ca3af; cursor: not-allowed; }
+  .whatsapp-btn:active:not(:disabled) { opacity: 0.85; }
+
+  /* Outcome / Action */
+  .form-row { margin-bottom: 10px; }
+  .form-row label { display: block; font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: #5b6770; margin-bottom: 4px; }
+  .form-row select, .form-row input, .form-row textarea { width: 100%; padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 0.95rem; background: #fff; }
+  .units-ordered-row { display: none; }
+  .units-ordered-value { display: inline-block; margin-left: 8px; font-size: 0.875rem; color: #5b6770; }
+  .form-row textarea { min-height: 70px; resize: vertical; }
+  .form-row select { cursor: pointer; }
+
+  /* Buttons */
+  .btn { display: inline-block; width: 100%; padding: 12px; border: none; border-radius: 10px; font-size: 1rem; font-weight: 700; cursor: pointer; text-align: center; margin-top: 16px; }
+  .btn-primary { background: #2e8b57; color: #fff; }
+  .btn-secondary { background: #f3f4f6; color: #1b2631; border: 1px solid #d1d5db; }
+  .btn:active { opacity: 0.85; }
+
+  .share-row { display: flex; gap: 8px; margin: 12px 16px 0 16px; }
+  .share-row .btn { flex: 1; padding: 10px; font-size: 0.9rem; }
+
+  /* Confirm visit */
+  .confirm-qr { width: 160px; height: 160px; margin: 12px auto; background: #ffffff; border-radius: 8px; padding: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .confirm-qr svg { max-width: 100%; max-height: 100%; display: block; margin: auto; }
+  .confirm-info { text-align: center; }
+  .confirm-label { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: #5b6770; margin-bottom: 4px; }
+  .confirm-code { font-size: 1.5rem; font-weight: 700; color: #1b2631; letter-spacing: 2px; margin-bottom: 8px; }
+  .confirm-hint { font-size: 0.75rem; color: #9ca3af; max-width: 200px; margin: 0 auto; }
+
+  /* Empty state */
+  .empty { text-align: center; padding: 40px 16px; color: #5b6770; }
+  .empty h2 { margin: 0 0 8px 0; font-size: 1rem; font-weight: 700; color: #1b2631; }
+
+  /* Toast */
+  #toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #1b2631; color: #fff; padding: 10px 18px; border-radius: 8px; font-size: 0.9rem; opacity: 0; transition: opacity 0.3s; pointer-events: none; }
+  #toast.show { opacity: 1; }
+
+  @media (min-width: 480px) { body { max-width: 480px; margin: 0 auto; } }
+</style>
+</head>
+<body>
+
+<header>
+  Intersect Ace
+  <div class="sub">BDM Beat Prep</div>
+</header>
+
+<!-- Screen 1: Choose BDM -->
+<div id="screen-bdm" class="screen active">
+  <div class="header-row"><h1>Choose your beat</h1><a href="#" class="back-btn" onclick="location.reload()">↻</a></div>
+  <p style="font-size:0.85rem;color:#5b6770;margin:0 0 12px 0;">Select your territory to see today's suggested outlet list.</p>
+  <div class="bdm-list" id="bdm-list"></div>
+</div>
+
+<!-- Screen 2: Outlet list for a BDM -->
+<div id="screen-list" class="screen">
+  <div class="header-row"><button class="back-btn" onclick="showScreen('screen-bdm')">←</button><h1 id="bdm-title"></h1></div>
+  <div class="stats" id="list-stats"></div>
+  <div class="outlet-list" id="outlet-list"></div>
+</div>
+
+<!-- Screen 3: Outlet detail -->
+<div id="screen-detail" class="screen">
+  <div class="header-row"><button class="back-btn" onclick="showScreen('screen-list')">←</button><h1 id="detail-title"></h1></div>
+  <div class="detail-header">
+    <div class="name" id="detail-name"></div>
+    <div class="meta-row"><span id="detail-type"></span> · <span id="detail-town"></span></div>
+    <div class="meta-row"><span id="detail-owner"></span> · <span id="detail-phone" class="missing"></span></div>
+    <div class="meta-row"><span id="detail-status"></span> · Credit days: <span id="detail-credit"></span></div>
+    <div class="meta-row"><span id="detail-onboarded"></span> · Coords: <span id="detail-coords" class="missing"></span></div>
+    <div class="meta-row"><span id="detail-last-visit"></span> · <span id="detail-last-remark"></span></div>
+  </div>
+
+  <div class="section">
+    <div class="section-header">Billing — last 6 months</div>
+    <div class="section-body">
+      <table class="billing-table" id="billing-table">
+        <thead><tr><th>Month</th><th class="units">Units</th><th class="value">Value (₹)</th></tr></thead>
+        <tbody id="billing-rows"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-header">Visit checklist</div>
+    <div class="section-body" id="checklist-body"></div>
+  </div>
+
+  <div class="section">
+    <div class="section-header">Previous visit — follow-through</div>
+    <div class="section-body" id="previous-action" style="display:none;">
+      <div class="label">Last agreed action</div>
+      <div class="action" id="previous-action-text"></div>
+      <div class="done-radios">
+        <label><input type="radio" name="donePrevious" value="yes" onclick="if(this.dataset.checked==='true'){this.checked=false;this.dataset.checked='false'}else{this.dataset.checked='true'}"> Yes</label>
+        <label><input type="radio" name="donePrevious" value="no" onclick="if(this.dataset.checked==='true'){this.checked=false;this.dataset.checked='false'}else{this.dataset.checked='true'}"> No</label>
+        <label><input type="radio" name="donePrevious" value="partly" onclick="if(this.dataset.checked==='true'){this.checked=false;this.dataset.checked='false'}else{this.dataset.checked='true'}"> Partly</label>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-header">Outcome of this visit</div>
+    <div class="section-body">
+      <div class="form-row">
+        <label>Outcome</label>
+        <select id="outcome">
+          <option value="">Select outcome</option>
+          <option>Order placed</option>
+          <option>Collection made</option>
+          <option>Complaint logged</option>
+          <option>Shop closed</option>
+          <option>Owner not available</option>
+        </select>
+      </div>
+      <div class="form-row">
+        <label>Agreed action</label>
+        <input type="text" id="action" placeholder="e.g. Follow up on display norms">
+      </div>
+      <div class="form-row">
+        <label>Next visit date</label>
+        <input type="date" id="nextVisit">
+      </div>
+      <div class="form-row units-ordered-row" id="units-ordered-row" style="display:none;">
+        <label>Units ordered</label>
+        <input type="number" id="unitsOrdered" min="0" placeholder="Units">
+      </div>
+      <div class="form-row">
+        <label>Notes</label>
+        <textarea id="visitNotes" placeholder="Anything else worth remembering"></textarea>
+      </div>
+      <button class="btn btn-primary" onclick="saveVisit()">Save visit</button>
+      <button class="btn whatsapp-btn" id="whatsapp-btn" onclick="openWhatsApp()" disabled>WhatsApp owner</button>
+    </div>
+  </div>
+
+  <div class="share-row">
+    <button class="btn btn-secondary" onclick="copySummary()">Copy summary</button>
+    <button class="btn btn-secondary" onclick="copyMessage()">Copy message</button>
+    <button class="btn btn-secondary" onclick="shareSummary()">Share</button>
+    <button class="btn btn-secondary" onclick="exportVisits()">Export visits</button>
+  </div>
+
+  <div class="section">
+    <div class="section-header">Confirm visit</div>
+    <div class="section-body" id="confirm-section" style="display:none;">
+      <div class="confirm-qr" id="qr-container"></div>
+      <div class="confirm-info">
+        <div class="confirm-label">Confirmation code:</div>
+        <div class="confirm-code" id="confirm-code"></div>
+        <div class="confirm-hint">Ask the outlet owner to scan this QR code and send the WhatsApp message.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="data.js"></script>
+<script src="checklists.js"></script>
+<script src="qrcode.js"></script>
+<script>
+  const STATE_KEY = 'intersect-ace-visits';
+  let currentBdm = null;
+  let currentOutlet = null;
+
+  // Config — set your company WhatsApp number here (10 digits, no +91)
+  const COMPANY_CONFIG = {
+    phone: '9999999999' // Replace with your company's WhatsApp number
+  };
+
+  // Generate 4-digit confirmation code
+  function generateConfirmCode() {
+    return Math.floor(1000 + Math.random() * 9000).toString().padStart(4, '0');
+  }
+
+  function showConfirmCode(code, outletCode) {
+    const confirmSection = document.getElementById('confirm-section');
+    const confirmCode = document.getElementById('confirm-code');
+    const qrContainer = document.getElementById('qr-container');
+
+    confirmCode.textContent = code;
+    confirmSection.style.display = 'block';
+
+    const waText = `CONFIRM ${outletCode} ${code}`;
+    const waUrl = `https://wa.me/91${COMPANY_CONFIG.phone}?text=${encodeURIComponent(waText)}`;
+    qrContainer.innerHTML = '';
+    try {
+      const qr = qrcode(0, 'M');
+      qr.addData(waUrl);
+      qr.make();
+      qrContainer.innerHTML = qr.createSvgTag(5, 20);
+    } catch(e) {
+      qrContainer.innerHTML = '<div style="padding:20px;text-align:center;color:#9ca3af">QR code unavailable</div>';
+    }
+  }
+
+  function showScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    window.scrollTo(0, 0);
+  }
+
+  function missingOr(val, label) {
+    return val === '' || val === null || val === undefined ? `<span class="missing">${label}</span>` : val;
+  }
+
+  // ---------- Screen 1: BDM list ----------
+  function renderBdmScreen() {
+    const list = document.getElementById('bdm-list');
+    list.innerHTML = '';
+    try {
+      if (typeof DATA === 'undefined' || !DATA || !Array.isArray(DATA.bdms) || DATA.bdms.length === 0) {
+        list.innerHTML = '<div class="empty"><h2>Could not load BDM list</h2><p style="font-size:0.85rem;">Territory data is unavailable. Please refresh or check that data.js loaded correctly.</p></div>';
+        return;
+      }
+      DATA.bdms.forEach(bdm => {
+        const card = document.createElement('div');
+        card.className = 'bdm-card';
+        const territory = bdm.territory.charAt(0).toUpperCase() + bdm.territory.slice(1);
+        card.innerHTML = `
+          <div>
+            <strong>${escapeHtml(bdm.name)}</strong>
+            <span class="territory">${escapeHtml(territory)}</span>
+          </div>
+          <div class="chevron">›</div>
+        `;
+        card.onclick = () => openBdm(bdm.code);
+        list.appendChild(card);
+      });
+    } catch (err) {
+      list.innerHTML = `<div class="empty"><h2>Could not load BDM list</h2><p style="font-size:0.85rem;">${escapeHtml(err && err.message ? err.message : 'Unexpected error')}</p></div>`;
+    }
+  }
+
+  // ---------- Screen 2: Outlet list ----------
+  function openBdm(bdmCode) {
+    currentBdm = bdmCode;
+    const rank = DATA.rankings[bdmCode];
+    if (!rank) {
+      alert('No ranking data for this BDM.');
+      return;
+    }
+    const territory = rank.bdm.territory.charAt(0).toUpperCase() + rank.bdm.territory.slice(1);
+    document.getElementById('bdm-title').textContent = `${rank.bdm.name} — ${escapeHtml(territory)}`;
+    const stats = document.getElementById('list-stats');
+    stats.innerHTML = `<b>${rank.outlets.length}</b> suggested outlets today <span style="font-weight:400;">(${rank.total_in_territory} in territory, ${rank.skipped_recently_visited} skipped — visited in last 7 days)</span>`;
+
+    const list = document.getElementById('outlet-list');
+    list.innerHTML = '';
+    if (rank.outlets.length === 0) {
+      list.innerHTML = '<div class="empty"><h2>No outlets to visit today</h2><p style="font-size:0.85rem;">All outlets in your territory were visited in the last 7 days, or none match the ranking criteria.</p></div>';
+    } else {
+      rank.outlets.forEach(item => {
+        const out = item.outlet;
+        const saved = loadSavedVisit(out.code);
+        const isDone = saved.length > 0;
+        const card = document.createElement('div');
+        card.className = `outlet-card tier${item.tier}${isDone ? ' done' : ''}`;
+        card.innerHTML = `
+          <div class="name">${escapeHtml(out.name)}</div>
+          <div class="meta">${escapeHtml(out.type)} · ${escapeHtml(out.town_display || out.town)}</div>
+          <div class="reason">${escapeHtml(item.reason)}</div>
+          <span class="tier-tag">${escapeHtml(item.label)}</span>
+          ${isDone ? '<span class="done-tag">Done</span>' : ''}
+        `;
+        card.onclick = () => openOutlet(out.code);
+        list.appendChild(card);
+      });
+    }
+    showScreen('screen-list');
+  }
+
+  // ---------- Screen 3: Outlet detail ----------
+  function openOutlet(outletCode) {
+    const out = DATA.outlets.find(o => o.code === outletCode);
+    if (!out) return;
+    currentOutlet = outletCode;
+    // Reset temporary checklist state for a new visit
+    currentChecklist[currentOutlet] = {};
+
+    // Load visit history for this outlet
+    const history = loadSavedVisit(outletCode);
+    const previous = history.length > 0 ? history[history.length - 1] : null;
+
+    document.getElementById('detail-title').textContent = out.name;
+    document.getElementById('detail-name').textContent = out.name || '—';
+    document.getElementById('detail-type').textContent = out.type || '—';
+    document.getElementById('detail-town').textContent = out.town_display || out.town || '—';
+    document.getElementById('detail-owner').textContent = out.owner ? `Owner: ${out.owner}` : 'Owner: —';
+    document.getElementById('detail-phone').innerHTML = out.phone ? `📞 ${out.phone}` : 'Phone missing';
+    document.getElementById('detail-status').innerHTML = out.status ? `Status: ${out.status}` : 'Status missing';
+    document.getElementById('detail-credit').textContent = out.credit_days || '—';
+    document.getElementById('detail-onboarded').textContent = out.onboarded ? `Onboarded: ${out.onboarded}` : 'Onboarded missing';
+    const coords = (out.lat !== null && out.lon !== null) ? `${out.lat.toFixed(4)}, ${out.lon.toFixed(4)}` : '—';
+    document.getElementById('detail-coords').innerHTML = (out.lat !== null && out.lon !== null) ? coords : 'Coordinates missing';
+    const lv = out.last_visit ? out.last_visit.replace('2026-', '') : '—';
+    document.getElementById('detail-last-visit').innerHTML = out.last_visit ? `Last visit: ${lv}` : 'Last visit: —';
+    document.getElementById('detail-last-remark').innerHTML = out.last_remark ? `Last remark: "${escapeHtml(out.last_remark)}"` : 'Last remark: —';
+
+    // Previous action / follow-through section
+    const prevActionDiv = document.getElementById('previous-action');
+    const prevActionText = document.getElementById('previous-action-text');
+    const doneRadios = document.getElementsByName('donePrevious');
+    if (previous && previous.action) {
+      prevActionDiv.style.display = 'block';
+      prevActionText.textContent = previous.action;
+      // Uncheck all radios
+      doneRadios.forEach(r => r.checked = false);
+    } else {
+      prevActionDiv.style.display = 'none';
+    }
+
+    // WhatsApp button state
+    const whatsappBtn = document.getElementById('whatsapp-btn');
+    const phoneDigits = out.phone ? out.phone.replace(/\D/g, '') : '';
+    whatsappBtn.disabled = phoneDigits.length !== 10;
+
+    // Billing table
+    const tbody = document.getElementById('billing-rows');
+    tbody.innerHTML = '';
+    const months = ['2026-02','2026-03','2026-04','2026-05','2026-06','2026-07'];
+    const monthLabel = {'2026-02':'Feb 2026','2026-03':'Mar 2026','2026-04':'Apr 2026','2026-05':'May 2026','2026-06':'Jun 2026','2026-07':'Jul 2026'};
+    const rows = DATA.billing_by_outlet[outletCode] || [];
+    const byMonth = {};
+    rows.forEach(r => { byMonth[r.month] = r; });
+    let hasAny = false;
+    months.forEach(m => {
+      const r = byMonth[m];
+      const tr = document.createElement('tr');
+      const label = monthLabel[m];
+      if (r && r.units > 0) {
+        hasAny = true;
+        tr.innerHTML = `<td>${label}</td><td class="units">${r.units}</td><td class="value">₹${r.value.toLocaleString()}</td>`;
+      } else {
+        tr.innerHTML = `<td>${label}</td><td class="units zero">—</td><td class="value zero">—</td>`;
+      }
+      tbody.appendChild(tr);
+    });
+    if (!hasAny) {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td colspan="3" class="note">No billing recorded in the last 6 months</td>`;
+      tbody.appendChild(tr);
+    }
+
+    // Checklist — always blank for a new visit
+    const clBody = document.getElementById('checklist-body');
+    clBody.innerHTML = '';
+    const checklist = CHECKLISTS[out.type] || CHECKLISTS['General Trade'];
+    checklist.forEach((q, i) => {
+      clBody.innerHTML += `
+        <div class="checklist-item">
+          <input type="checkbox" id="cl-${i}" onchange="markChecklist(${i}, this.checked)">
+          <div class="q">${escapeHtml(q)}</div>
+        </div>
+      `;
+    });
+
+    // Outcome / action form — start empty for new visit
+    document.getElementById('outcome').value = '';
+    document.getElementById('action').value = '';
+    document.getElementById('nextVisit').value = '';
+    document.getElementById('visitNotes').value = '';
+    document.getElementById('unitsOrdered').value = '';
+
+    // Hide confirm section for new visit
+    document.getElementById('confirm-section').style.display = 'none';
+
+    showScreen('screen-detail');
+  }
+
+  // Temporary checklist state for the current unsaved form only
+  let currentChecklist = {}; // outletCode -> {index: boolean}
+
+  function markChecklist(idx, checked) {
+    if (!currentChecklist[currentOutlet]) currentChecklist[currentOutlet] = {};
+    currentChecklist[currentOutlet][idx] = checked;
+  }
+
+  let isSaving = false;
+
+  function saveVisit() {
+    if (isSaving) return;
+    if (!currentOutlet) return;
+    const outcome = document.getElementById('outcome').value;
+    if (!outcome) {
+      showToast('Please select an outcome before saving');
+      return;
+    }
+    isSaving = true;
+    const donePrevious = document.querySelector('input[name="donePrevious"]:checked');
+    const saved = {
+      outcome: outcome,
+      action: document.getElementById('action').value,
+      nextVisit: document.getElementById('nextVisit').value,
+      notes: document.getElementById('visitNotes').value,
+      checklist: [],
+      donePrevious: donePrevious ? donePrevious.value : '',
+      savedAt: new Date().toISOString(),
+      confirmCode: generateConfirmCode(),
+      bdmName: currentBdm ? (DATA.bdms.find(b => b.code === currentBdm) || {}).name || '' : '',
+        unitsOrdered: document.getElementById('unitsOrdered').value || ''
+    };
+    if (outcome === 'Order placed') {
+      saved.unitsOrdered = document.getElementById('unitsOrdered').value || '';
+    }
+    // Capture checklist state from current form
+    const out = DATA.outlets.find(o => o.code === currentOutlet);
+    const checklist = CHECKLISTS[out.type] || CHECKLISTS['General Trade'];
+    const outletChecklist = currentChecklist[currentOutlet] || {};
+    for (let i = 0; i < checklist.length; i++) {
+      saved.checklist.push(!!outletChecklist[i]);
+    }
+    saveVisitData(currentOutlet, saved);
+    // Clear temp checklist state after saving
+    currentChecklist[currentOutlet] = {};
+    showToast('Saved');
+    isSaving = false;
+
+    // Show QR code for confirmation
+    const savedVisit = saved;
+    showConfirmCode(savedVisit.confirmCode, currentOutlet);
+    // Previous action shown only when outlet is reopened
+  }
+
+  function loadSavedVisit(outletCode) {
+    const raw = localStorage.getItem(STATE_KEY);
+    if (!raw) return [];
+    const all = JSON.parse(raw);
+    return all[outletCode] || [];
+  }
+
+  function loadVisits() {
+    const raw = localStorage.getItem(STATE_KEY);
+    if (!raw) return {};
+    return JSON.parse(raw);
+  }
+
+  function saveVisitData(outletCode, data) {
+    const raw = localStorage.getItem(STATE_KEY);
+    const all = raw ? JSON.parse(raw) : {};
+    if (!Array.isArray(all[outletCode])) all[outletCode] = [];
+    if (Array.isArray(data)) {
+      all[outletCode] = data;
+    } else {
+      all[outletCode].push(data);
+    }
+    localStorage.setItem(STATE_KEY, JSON.stringify(all));
+  }
+
+  function openWhatsApp() {
+    if (!currentOutlet) return;
+    const out = DATA.outlets.find(o => o.code === currentOutlet);
+    const phoneDigits = out.phone ? out.phone.replace(/\D/g, '') : '';
+    if (phoneDigits.length !== 10) return;
+    const history = loadSavedVisit(currentOutlet);
+    const latest = history.length > 0 ? history[history.length - 1] : null;
+    const action = latest && latest.action ? latest.action : '—';
+    const nextVisit = latest && latest.nextVisit ? latest.nextVisit : '—';
+    const text = `Intersect Ace visit summary for ${out.name} (${out.code}):\nAgreed action: ${action}\nNext visit: ${nextVisit}`;
+    const url = `https://wa.me/91${phoneDigits}?text=${encodeURIComponent(text)}`;
+    window.open(url, '_blank');
+  }
+
+  function copySummary() {
+    if (!currentOutlet) return;
+    const out = DATA.outlets.find(o => o.code === currentOutlet);
+    const history = loadSavedVisit(currentOutlet);
+    const saved = history.length > 0 ? history[history.length - 1] : {};
+    const billing = DATA.billing_by_outlet[currentOutlet] || [];
+    const byMonth = {};
+    billing.forEach(r => { byMonth[r.month] = r; });
+    const months = ['2026-02','2026-03','2026-04','2026-05','2026-06','2026-07'];
+    const monthLabel = {'2026-02':'Feb 2026','2026-03':'Mar 2026','2026-04':'Apr 2026','2026-05':'May 2026','2026-06':'Jun 2026','2026-07':'Jul 2026'};
+    const billingStr = months.map(m => {
+      const r = byMonth[m];
+      return `${monthLabel[m]}: ${r && r.units > 0 ? r.units + ' units / ₹' + r.value : 'no billing'}`;
+    }).join(' | ');
+    const clAnswers = [];
+    const checklist = CHECKLISTS[out.type] || CHECKLISTS['General Trade'];
+    for (let i = 0; i < checklist.length; i++) {
+      clAnswers.push(document.getElementById(`cl-${i}`).checked ? '✓' : '✗');
+    }
+    const summary = `Intersect Ace — Visit Summary
+Outlet: ${out.name} (${out.code})
+Type: ${out.type} · Town: ${out.town}
+Owner: ${out.owner || '—'} · Phone: ${out.phone || 'missing'}
+Status: ${out.status || 'missing'} · Credit days: ${out.credit_days || '—'}
+Billing (Feb–Jul 2026): ${billingStr}
+Outcome: ${saved.outcome || '—'}
+Agreed action: ${saved.action || '—'}
+Next visit: ${saved.nextVisit || '—'}
+Notes: ${saved.notes || '—'}
+Checklist: ${clAnswers.join(' ')}
+Saved: ${new Date().toLocaleString()}`;
+    navigator.clipboard.writeText(summary).then(() => showToast('Summary copied'));
+  }
+
+  function copyMessage() {
+    if (!currentOutlet) return;
+    const out = DATA.outlets.find(o => o.code === currentOutlet);
+    const history = loadSavedVisit(currentOutlet);
+    const latest = history.length > 0 ? history[history.length - 1] : {};
+    const text = `Intersect Ace visit summary for ${out.name} (${out.code}):\nAgreed action: ${latest.action || '—'}\nNext visit: ${latest.nextVisit || '—'}`;
+    navigator.clipboard.writeText(text).then(() => showToast('Message copied'));
+  }
+
+  function shareSummary() {
+    if (!currentOutlet) return;
+    const out = DATA.outlets.find(o => o.code === currentOutlet);
+    const history = loadSavedVisit(currentOutlet);
+    const saved = history.length > 0 ? history[history.length - 1] : {};
+    const text = `Visit summary for ${out.name} (${out.code}): ${saved.outcome || 'no outcome yet'}. Action: ${saved.action || 'none agreed'}.`;
+    if (navigator.share) {
+      navigator.share({ title: 'Intersect Ace — Visit Summary', text, url: window.location.href }).catch(() => {});
+    } else {
+      copySummary();
+    }
+  }
+
+  function exportVisits() {
+    const allVisits = loadVisits();
+    const blob = new Blob([JSON.stringify(allVisits, null, 2)], {type: 'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'intersect-ace-visits.json';
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('Visits exported');
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2000);
+  }
+
+  function escapeHtml(s) {
+    if (s == null) return '';
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  // Outcome dropdown: show/hide units ordered field
+  document.getElementById('outcome').addEventListener('change', function() {
+    const row = document.getElementById('units-ordered-row');
+    if (this.value === 'Order placed') {
+      row.style.display = 'block';
+    } else {
+      row.style.display = 'none';
+    }
+  });
+
+  // Boot
+  renderBdmScreen();
+</script>
+
+<div id="toast"></div>
+
+</body>
+</html>

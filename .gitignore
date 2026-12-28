@@ -1,0 +1,24 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+.env
+
+# OS
+.DS_Store
+Thumbs.db
+
+# HR task message — do not commit
+data/task.txt
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# npm package source (qrcode.js copied to app/)
+package/
+qrcode-generator-1.4.4.tgz

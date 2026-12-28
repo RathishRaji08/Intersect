@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Intersect Ace — Manager View</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; margin: 0; padding: 0; background: #f5f5f5; color: #1a1a1a; -webkit-tap-highlight-color: transparent; }
+  a { color: inherit; text-decoration: none; }
+  header { background: #1b2631; color: #fff; padding: 12px 16px; text-align: center; font-weight: 700; font-size: 1.1rem; letter-spacing: 0.5px; }
+  header .sub { font-size: 0.75rem; font-weight: 400; opacity: 0.8; margin-top: 2px; }
+
+  .toolbar { background: #fff; border-bottom: 1px solid #e5e7eb; padding: 12px 16px; display: flex; gap: 8px; overflow-x: auto; }
+  .btn { display: inline-block; padding: 8px 12px; border: none; border-radius: 6px; font-size: 0.85rem; font-weight: 700; cursor: pointer; white-space: nowrap; transition: all 0.15s ease; touch-action: manipulation; }
+  .btn-primary { background: #2e8b57; color: #fff; box-shadow: 0 2px 4px rgba(46,139,87,0.3); }
+  .btn-secondary { background: #f3f4f6; color: #1b2631; border: 1px solid #d1d5db; box-shadow: 0 1px 2px rgba(0,0,0,0.05); }
+  .btn-primary:hover { background: #276b47; box-shadow: 0 4px 8px rgba(46,139,87,0.4); transform: translateY(-1px); }
+  .btn-secondary:hover { background: #e5e7eb; border-color: #9ca3af; box-shadow: 0 2px 4px rgba(0,0,0,0.1); transform: translateY(-1px); }
+  .btn-primary:active { background: #255f3d; transform: translateY(0); box-shadow: 0 1px 3px rgba(46,139,87,0.4); }
+  .btn-secondary:active { background: #e1e4e8; transform: translateY(0); box-shadow: none; }
+
+  .back-btn { font-size: 1.2rem; color: #2e8b57; margin-right: 8px; cursor: pointer; }
+
+  .stats { background: #fff; border-bottom: 1px solid #e5e7eb; padding: 12px 16px; display: flex; gap: 16px; flex-wrap: wrap; }
+  .stat-card { flex: 1; min-width: 80px; background: #f8fafc; border-radius: 8px; padding: 12px; text-align: center; }
+  .stat-card .stat-value { font-size: 1.5rem; font-weight: 700; color: #1b2631; }
+  .stat-card .stat-label { font-size: 0.75rem; color: #5b6770; text-transform: uppercase; letter-spacing: 0.4px; margin-top: 4px; }
+
+  .visits-list { padding: 12px; }
+  .visit-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 10px; margin-bottom: 10px; overflow: hidden; transition: border-color 0.15s ease, box-shadow 0.15s ease; }
+  .visit-card:hover { border-color: #2e8b57; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+  .visit-header { width: 100%; background: transparent; border: none; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; cursor: pointer; font: inherit; color: inherit; }
+  .visit-header:focus-visible { outline: 2px solid #2e8b57; outline-offset: -2px; border-radius: 10px; }
+  .visit-summary { flex: 1; min-width: 0; }
+  .visit-name { font-weight: 700; font-size: 0.95rem; color: #1b2631; overflow-wrap: break-word; }
+  .visit-line { font-size: 0.78rem; color: #5b6770; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .visit-header-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .status-badge { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 0.68rem; font-weight: 700; white-space: nowrap; border: 1px solid; }
+  .status-badge.status-Waiting { background: #fef3c7; color: #92400e; border-color: #f59e0b; }
+  .status-badge.status-Confirmed { background: #d1fae5; color: #065f46; border-color: #059669; }
+  .status-badge.status-Needs-checking { background: #fecaca; color: #991b1b; border-color: #dc2626; }
+  .visit-chevron { font-size: 1rem; color: #9ca3af; line-height: 1; transition: transform 0.15s ease; display: inline-block; }
+  .visit-card.expanded .visit-chevron { transform: rotate(90deg); }
+  .visit-body { display: none; border-top: 1px solid #e5e7eb; padding: 12px 14px; }
+  .visit-card.expanded .visit-body { display: block; }
+  .visit-grid { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 6px 10px; font-size: 0.8rem; line-height: 1.35; }
+  .visit-label { color: #5b6770; font-weight: 600; }
+  .visit-value { color: #1b2631; min-width: 0; overflow-wrap: break-word; }
+  .visit-value.not-set { color: #9ca3af; font-style: italic; }
+  .visit-value a { color: #2e8b57; text-decoration: underline; }
+  .checklist-summary { font-weight: 600; }
+  .checklist-items { list-style: none; margin: 4px 0 0 0; padding: 0; display: flex; flex-direction: column; gap: 3px; font-size: 0.76rem; }
+  .checklist-items li { display: flex; align-items: flex-start; gap: 5px; color: #374151; }
+  .checklist-items .cl-mark { flex-shrink: 0; font-weight: 700; width: 12px; text-align: center; }
+  .checklist-items .cl-mark.done { color: #059669; }
+  .checklist-items .cl-mark.not-done { color: #9ca3af; }
+  .visit-actions { display: flex; gap: 6px; margin-top: 12px; padding-top: 10px; border-top: 1px solid #f3f4f6; }
+  .status-btn { flex: 1; min-width: 0; padding: 7px 4px; border-radius: 6px; font-size: 0.72rem; font-weight: 700; cursor: pointer; transition: all 0.15s ease; border: 1px solid; text-align: center; line-height: 1.2; }
+  .status-Waiting { background: #fef3c7; color: #92400e; border-color: #f59e0b; }
+  .status-Confirmed { background: #d1fae5; color: #065f46; border-color: #059669; }
+  .status-Needs-checking { background: #fecaca; color: #991b1b; border-color: #dc2626; }
+  .status-Waiting.status-active { background: #d97706; color: #fff; border-color: #d97706; }
+  .status-Confirmed.status-active { background: #059669; color: #fff; border-color: #059669; }
+  .status-Needs-checking.status-active { background: #dc2626; color: #fff; border-color: #dc2626; }
+  .status-btn:hover { transform: translateY(-1px); box-shadow: 0 2px 4px rgba(0,0,0,0.15); }
+  .status-btn:active { transform: translateY(0); box-shadow: 0 1px 2px rgba(0,0,0,0.1); }
+  .status-btn:focus-visible { outline: 2px solid #1b2631; outline-offset: 1px; }
+
+  .empty-state { text-align: center; padding: 40px 16px; color: #5b6770; }
+  .empty-state h2 { margin: 0 0 8px 0; font-size: 1rem; font-weight: 700; color: #1b2631; }
+
+  @media (min-width: 480px) { body { max-width: 480px; margin: 0 auto; } }
+</style>
+</head>
+<body>
+
+<header>
+  Intersect Ace
+  <div class="sub">Manager View</div>
+</header>
+
+<div class="toolbar">
+  <a href="#" class="back-btn" onclick="window.location.href='index.html'">←</a>
+  <button class="btn btn-secondary" onclick="exportVisits()">Export JSON</button>
+  <button class="btn btn-secondary" onclick="importVisits()">Import JSON</button>
+  <button class="btn btn-primary" onclick="location.reload()">Refresh</button>
+</div>
+
+<div class="stats" id="stats"></div>
+
+<div class="visits-list" id="visits-list">
+  <div class="empty-state">
+    <h2>No visits yet</h2>
+    <p style="font-size:0.85rem;">Visit records will appear here once BDMs save visits in the app.</p>
+  </div>
+</div>
+
+<script src="data.js"></script>
+<script src="checklists.js"></script>
+<script>
+  const STATE_KEY = 'intersect-ace-visits';
+
+  let filterStatus = 'all';
+  const expandedCards = new Set();
+
+  function loadVisits() {
+    const raw = localStorage.getItem(STATE_KEY);
+    if (!raw) return {};
+    return JSON.parse(raw);
+  }
+
+  function saveVisits(data) {
+    localStorage.setItem(STATE_KEY, JSON.stringify(data));
+  }
+
+  function escapeHtml(s) {
+    if (s == null) return '';
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function formatDate(isoString) {
+    if (!isoString) return '—';
+    const d = new Date(isoString);
+    return d.toLocaleDateString() + ' ' + d.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+  }
+
+  // Build outlet lookup from data.js
+  const outletByCode = {};
+  DATA.outlets.forEach(o => {
+    outletByCode[o.code] = o;
+  });
+
+  function render() {
+    const allVisits = loadVisits();
+    const stats = document.getElementById('stats');
+    const list = document.getElementById('visits-list');
+
+    // Flatten all visits
+    let allVisitEntries = [];
+    for (const [outletCode, visits] of Object.entries(allVisits)) {
+      if (!Array.isArray(visits)) continue;
+      for (const v of visits) {
+        allVisitEntries.push({
+          outletCode: outletCode,
+          ...v
+        });
+      }
+    }
+
+    // Stats
+    const total = allVisitEntries.length;
+    const confirmed = allVisitEntries.filter(v => v.status === 'Confirmed').length;
+    const waiting = allVisitEntries.filter(v => v.status === 'Waiting' || !v.status).length;
+    const needsChecking = allVisitEntries.filter(v => v.status === 'Needs checking').length;
+
+    stats.innerHTML = `
+      <div class="stat-card" onclick="setStatFilter('all')"><div class="stat-value">${total}</div><div class="stat-label">Total visits</div></div>
+      <div class="stat-card" onclick="setStatFilter('Confirmed')"><div class="stat-value">${confirmed}</div><div class="stat-label">Confirmed</div></div>
+      <div class="stat-card" onclick="setStatFilter('Waiting')"><div class="stat-value">${waiting}</div><div class="stat-label">Waiting</div></div>
+      <div class="stat-card" onclick="setStatFilter('Needs checking')"><div class="stat-value">${needsChecking}</div><div class="stat-label">Needs checking</div></div>
+    `;
+
+    if (allVisitEntries.length === 0) {
+      list.innerHTML = '<div class="empty-state"><h2>No visits yet</h2><p style="font-size:0.85rem;">Visit records will appear here once BDMs save visits in the app.</p></div>';
+      return;
+    }
+
+    // Sort by savedAt descending
+    allVisitEntries.sort((a, b) => new Date(b.savedAt) - new Date(a.savedAt));
+
+    // Filter by status
+    if (filterStatus !== 'all') {
+      allVisitEntries = allVisitEntries.filter(v => v.status === filterStatus);
+    }
+
+    let html = '';
+    allVisitEntries.forEach((v, idx) => {
+      const status = v.status || 'Waiting';
+      const statusClass = 'status-' + status.replace(/\s/g, '-');
+      const cardKey = `${v.outletCode}::${v.savedAt || ''}`;
+      const isExpanded = expandedCards.has(cardKey);
+      const bodyId = `visit-body-${idx}`;
+      const outlet = outletByCode[v.outletCode];
+      const outletName = outlet && outlet.name ? outlet.name : (v.outletCode || '');
+      const ownerName = outlet && outlet.owner ? outlet.owner : '';
+      const phoneRaw = outlet && outlet.phone ? String(outlet.phone).trim() : '';
+      const phoneDigits = phoneRaw.replace(/\D/g, '');
+      const phoneHref = phoneRaw.replace(/[^\d+]/g, '');
+      const hasUnits = v.unitsOrdered !== undefined && v.unitsOrdered !== null && String(v.unitsOrdered).trim() !== '';
+
+      const summaryParts = [
+        v.outcome ? escapeHtml(v.outcome) : 'Not set',
+        ...(hasUnits ? [`${escapeHtml(String(v.unitsOrdered).trim())} units`] : []),
+        v.bdmName ? escapeHtml(v.bdmName) : 'Not set'
+      ];
+
+      function fieldHtml(label, value, isRawHtml) {
+        const empty = value === undefined || value === null || String(value).trim() === '';
+        if (empty) {
+          return `<div class="visit-label">${label}</div><div class="visit-value not-set">Not set</div>`;
+        }
+        return `<div class="visit-label">${label}</div><div class="visit-value">${isRawHtml ? value : escapeHtml(value)}</div>`;
+      }
+
+      const phoneHtml = phoneDigits.length > 0
+        ? `<a href="tel:${escapeHtml(phoneHref)}">${escapeHtml(phoneRaw)}</a>`
+        : '';
+
+      let checklistHtml = '';
+      if (Array.isArray(v.checklist) && v.checklist.length > 0) {
+        const doneCount = v.checklist.filter(Boolean).length;
+        const clNames = (typeof CHECKLISTS !== 'undefined' && outlet && CHECKLISTS[outlet.type])
+          ? CHECKLISTS[outlet.type]
+          : ((typeof CHECKLISTS !== 'undefined' && CHECKLISTS['General Trade']) ? CHECKLISTS['General Trade'] : []);
+        const itemsHtml = v.checklist.map((checked, i) => {
+          const itemLabel = clNames[i] ? clNames[i] : `Item ${i + 1}`;
+          return `<li><span class="cl-mark ${checked ? 'done' : 'not-done'}" aria-hidden="true">${checked ? '✓' : '✗'}</span><span>${escapeHtml(itemLabel)}</span></li>`;
+        }).join('');
+        checklistHtml = `<div class="checklist-summary">${doneCount} of ${v.checklist.length} done</div><ul class="checklist-items">${itemsHtml}</ul>`;
+      }
+
+      const savedDisplay = v.savedAt ? formatDate(v.savedAt) : '';
+
+      html += `
+        <div class="visit-card${isExpanded ? ' expanded' : ''}" data-card-index="${idx}">
+          <button type="button" class="visit-header" aria-expanded="${isExpanded ? 'true' : 'false'}" aria-controls="${bodyId}" data-toggle-index="${idx}">
+            <div class="visit-summary">
+              <div class="visit-name">${outletName ? escapeHtml(outletName) : '<span class="not-set">Not set</span>'}</div>
+              <div class="visit-line">${summaryParts.join(' · ')}</div>
+            </div>
+            <div class="visit-header-right">
+              <span class="status-badge ${statusClass}">${escapeHtml(status)}</span>
+              <span class="visit-chevron" aria-hidden="true">›</span>
+            </div>
+          </button>
+          <div class="visit-body" id="${bodyId}">
+            <div class="visit-grid">
+              ${fieldHtml('Outlet ID', v.outletCode)}
+              ${fieldHtml('Confirm code', v.confirmCode)}
+              ${fieldHtml('Owner', ownerName)}
+              ${fieldHtml('Phone', phoneHtml, true)}
+              ${fieldHtml('Action', v.action)}
+              ${fieldHtml('Next visit', v.nextVisit)}
+              ${fieldHtml('Checklist', checklistHtml, true)}
+              ${hasUnits ? fieldHtml('Units ordered', String(v.unitsOrdered).trim()) : ''}
+              ${fieldHtml('Notes', v.notes)}
+              ${fieldHtml('Saved', savedDisplay)}
+            </div>
+            <div class="visit-actions">
+              <button type="button" class="status-btn status-Waiting ${status === 'Waiting' ? 'status-active' : ''}" data-status-index="${idx}" data-status="Waiting">Waiting</button>
+              <button type="button" class="status-btn status-Confirmed ${status === 'Confirmed' ? 'status-active' : ''}" data-status-index="${idx}" data-status="Confirmed">Confirmed</button>
+              <button type="button" class="status-btn status-Needs-checking ${status === 'Needs checking' ? 'status-active' : ''}" data-status-index="${idx}" data-status="Needs checking">Needs checking</button>
+            </div>
+          </div>
+        </div>
+      `;
+    });
+    list.innerHTML = html;
+
+    list.querySelectorAll('.visit-header').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.toggleIndex);
+        const v = allVisitEntries[idx];
+        const cardKey = `${v.outletCode}::${v.savedAt || ''}`;
+        const card = btn.closest('.visit-card');
+        if (expandedCards.has(cardKey)) {
+          expandedCards.delete(cardKey);
+          card.classList.remove('expanded');
+          btn.setAttribute('aria-expanded', 'false');
+        } else {
+          expandedCards.add(cardKey);
+          card.classList.add('expanded');
+          btn.setAttribute('aria-expanded', 'true');
+        }
+      });
+    });
+
+    list.querySelectorAll('.status-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.statusIndex);
+        const v = allVisitEntries[idx];
+        setStatus(v.outletCode, v.savedAt, btn.dataset.status);
+      });
+    });
+  }
+
+  function setStatus(outletCode, savedAt, status) {
+    const allVisits = loadVisits();
+    const visits = allVisits[outletCode];
+    if (!visits) return;
+    const visit = visits.find(v => v.savedAt === savedAt);
+    if (visit) {
+      visit.status = status;
+      saveVisits(allVisits);
+      render();
+    }
+  }
+
+  function setStatFilter(status) {
+    filterStatus = status;
+    render();
+  }
+
+  function exportVisits() {
+    const data = loadVisits();
+    const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'intersect-ace-visits.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function importVisits() {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.json';
+    input.onchange = function(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const data = JSON.parse(e.target.result);
+          localStorage.setItem(STATE_KEY, JSON.stringify(data));
+          render();
+          alert('Visits imported successfully');
+        } catch(err) {
+          alert('Invalid JSON file');
+        }
+      };
+      reader.readAsText(file);
+    };
+    input.click();
+  }
+
+  // Boot
+  render();
+</script>
+
+</body>
+</html>
