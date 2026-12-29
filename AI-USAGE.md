@@ -5,8 +5,9 @@
 - **OpenCode**: Initial code generation, implementation, CSV data cleaning pipeline, browser testing with agent-browser, README and documentation.
 - **agent-browser (vercel-labs)**: Browser automation for testing the app at phone width (375px), verifying all three screens, testing save/persistence, and confirming edge cases.
 - **Antigravity**: Debugging and fixing JavaScript/HTML issues in `app/index.html`, redesigning expandable saved-visit cards in `app/manager.html`, removing internal draft/disclaimer UI copy, running syntax and logic checks, and updating documentation.
+- **Nemotron 3.5 Super VL Free**: a model I used inside OpenCode.
 
-No other AI tools were used.
+
 
 ## How AI Was Used
 
