@@ -1,5 +1,9 @@
 # Intersect Ace — BDM Beat Prep
 
+**Live BDM app:** https://rathishraji08.github.io/Intersect/app/  
+**Manager view:** https://rathishraji08.github.io/Intersect/app/manager.html  
+**Demo video:** https://drive.google.com/file/d/1M5qSkIQztrKabJWfEozWKTdNiT1rkqU8/view?usp=sharing
+
 A mobile-first, offline-friendly static web app built for the Intersect internship drive at PSG College of Technology. It helps Business Development Managers (BDMs) decide which retail counters to visit each day using real billing trends, run a focused 5-point conversation tailored to the outlet type, and log outcomes with low-friction verification.
 
 ## The Problem (From the Data)
@@ -160,11 +164,4 @@ intersect-ace/
 ├── README.md                       — this file
 ├── requirements.txt
 └── .gitignore
-
-**Live BDM app:** https://rathishraji08.github.io/Intersect/app/
-
-**Manager view:** https://rathishraji08.github.io/Intersect/app/manager.html
-
-**Demo video:** https://drive.google.com/file/d/1M5qSkIQztrKabJWfEozWKTdNiT1rkqU8/view?usp=sharing
-
 ```
