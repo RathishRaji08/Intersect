@@ -151,8 +151,7 @@ intersect-ace/
 │   ├── checklists.js               — 5-item checklists per outlet type
 │   ├── qrcode.js                   — local QR code generator library
 │   ├── screenshot-list.png         — earlier phone-width outlet list capture
-│   ├── screenshot-detail.png       — earlier phone-width outlet detail capture
-│   └── screenshot-follow-through.png — earlier phone-width follow-through capture
+│   └── screenshot-detail.png       — earlier phone-width outlet detail capture
 ├── data/
 │   ├── audit.md                    — data audit summary
 │   ├── audit.py                    — data audit script
